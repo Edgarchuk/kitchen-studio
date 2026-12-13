@@ -118,23 +118,27 @@ export function kitchen(root, sides, k, p, before) {
     box(upper, 'gap', x, 2.125, (depth - 0.025) / 2, w, h, depth - 0.025, 'cap')
     face(upper, id + 'Cap', 'loft', x, 2.125, w, h, depth - 0.013, false)
   }
+  // Reserve the band above the sink for both grilles, including full-height fronts.
+  const ventStart = bays.find(([id]) => id === 'end')[2]
   function overhead(start, end, id) {
     const w = end - start,
       x = (start + end) / 2,
       kind = current[id] || 'closet',
       g = group(upper, 0, 0, 0, 0, 'slot:' + id)
-    const h = p.cap === 2 ? H - 1.52 : 0.605
+    const belowVents = start >= ventStart
+    const fullHeight = p.cap === 2 && !belowVents
+    const h = fullHeight ? H - 1.52 : 0.605
     if (kind === 'closet') {
       box(g, 'gap', x, 1.52, 0.162, w, h, 0.324)
       face(g, id, 'upper', x, 1.52, w, h, 0.337)
-    } else if (kind === 'niche') shelves(g, x, 1.52, w, h, 0.35, 'slot:' + id, p.cap === 2 ? 3 : 2)
+    } else if (kind === 'niche') shelves(g, x, 1.52, w, h, 0.35, 'slot:' + id, fullHeight ? 3 : 2)
     else if (kind === 'rack')
       for (let a = 0; a < 2; a++) box(g, m.lower, x, 1.52 + a * 0.31, 0.144, w, 0.032, 0.285, 'slot:' + id)
     if (kind !== 'empty') {
       if (p.led) box(g, light, x, 1.516, 0.277, w, 0.006, 0.014, 'led')
       box(g, m.upper, x, 1.513, 0.172, w - 0.002, 0.008, 0.342)
     }
-    cap(x, w, id)
+    if (!belowVents) cap(x, w, id)
   }
   function splash(parent, x, w) {
     const c = m.splash,
@@ -200,20 +204,57 @@ export function kitchen(root, sides, k, p, before) {
     }
   }
   function vents() {
-    const g = group(upper, W, 0, 0, -Math.PI / 2, 'vent'),
-      boxed = p.vent === 1,
-      ribs = p.vent === 2
-    const z = boxed ? 0.15 : ribs ? 0.064 : 0.028
-    if (boxed || ribs) box(g, m.wall, 1.235, 2.018, z / 2, 1.25, H - 2.018, z)
-    for (const u of [0.782, 1.399]) {
-      const c = p.vent === 3 ? 'white' : m.wall
-      box(g, c, u, 2.103, z + 0.008, 0.257, 0.244, 0.034)
-      box(g, 'line', u, 2.121, z + 0.027, 0.224, 0.205, 0.007)
-      for (let i = 0; i < (ribs ? 10 : 12); i++) {
-        if (ribs) box(g, m.lower, u - 0.1 + i * 0.022, 2.12, z + 0.038, 0.013, 0.21, 0.019)
-        else
-          box(g, c, u, 2.121 + i * 0.017, z + 0.035, 0.223, 0.011, 0.016, null, 0.002, false).rotation.x =
-            0.25
+    // Depth frames 104–108: centres ~70 and ~18 cm from the right corner
+    // along the work wall. No rotation: the grilles face into the room (+Z).
+    const g = group(upper, 0, 0, 0, 0, 'vent')
+    const open = before || p.vent === 3
+    const ribs = !open && p.vent === 2
+    const boxed = !open && p.vent === 1
+    const depth = open ? 0 : p.cap === 1 ? 0.604 : p.cap === 4 ? 0.54 : 0.35
+    const finish = boxed ? m.loft : ribs ? m.lower : m.wall
+    const bottom = 2.125,
+      width = W - ventStart,
+      center = ventStart + width / 2
+    const xs = [W - 0.7, W - 0.18]
+    const y = H - 0.16,
+      w = 0.212,
+      h = 0.263
+    if (!open) {
+      // Frame around the cutouts rather than running a solid cabinet through them.
+      const strip = (left, right, base, height) =>
+        box(g, finish, (left + right) / 2, base, depth / 2, right - left, height, depth)
+      strip(ventStart, W, bottom, y - h / 2 - bottom)
+      strip(ventStart, W, y + h / 2, H - y - h / 2)
+      let left = ventStart
+      for (const x of xs) {
+        strip(left, x - w / 2, y - h / 2, h)
+        left = x + w / 2
+      }
+      strip(left, W, y - h / 2, h)
+      if (p.cap === 4) box(g, light, center, bottom - 0.003, 0.49, width, 0.005, 0.012)
+    }
+    for (const x of xs) {
+      const trim = open ? 'white' : finish
+      box(g, trim, x, y - h / 2, depth + 0.005, w, h, 0.016)
+      box(g, 'line', x, y - 0.117, depth + 0.014, 0.19, 0.234, 0.004)
+      if (ribs) {
+        for (let i = 0; i < 9; i++)
+          box(g, trim, x + (i - 4) * 0.021, y - 0.117, depth + 0.024, 0.013, 0.234, 0.018)
+      } else {
+        for (let i = 0; i < 16; i++)
+          box(
+            g,
+            trim,
+            x,
+            y - 0.117 + i * 0.0146,
+            depth + 0.021,
+            0.19,
+            0.01,
+            0.012,
+            null,
+            0.002,
+            false,
+          ).rotation.x = 0.25
       }
     }
   }
@@ -263,7 +304,7 @@ export function kitchen(root, sides, k, p, before) {
     base(main, a, b, id, current[id] || 'drawers')
     if (id !== 'corner') overhead(a, b, id + 'Up')
   }
-  // Short end cupboard stops before the ventilation strip.
+  // The corner cupboard shares the ventilation band with the sink bay.
   overhead(3.52, W, 'cornerUp')
   box(main, m.top, (W + counterStart) / 2, 0.868, 0.314, W - counterStart, 0.032, 0.626, 'top', 0.005)
   splash(main, (counterStart + W) / 2, W - counterStart)
