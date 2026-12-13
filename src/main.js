@@ -51,6 +51,8 @@ function write(key, value) {
     return false
   }
 }
+const validSurface = (id) =>
+  typeof id === 'string' && (Object.hasOwn(materials, id) || /^#[a-f0-9]{6}$/i.test(id))
 function fromHash() {
   if (!location.hash.startsWith('#v1=')) return
   try {
@@ -65,9 +67,9 @@ function fromHash() {
       configure(clean, key, val)
     }
     for (const key of ['led', 'decor', 'cloth']) clean[key] = !!o[key]
-    for (const key in clean.mat) if (Object.hasOwn(materials, o.mat[key])) clean.mat[key] = o.mat[key]
+    for (const key in clean.mat) if (validSurface(o.mat[key])) clean.mat[key] = o.mat[key]
     for (const [key, v] of Object.entries(o.overrides))
-      if (/^[a-zA-Z0-9]{1,24}$/.test(key) && Object.hasOwn(materials, v)) clean.overrides[key] = v
+      if (/^[a-zA-Z0-9]{1,24}$/.test(key) && validSurface(v)) clean.overrides[key] = v
     for (const s of slots(clean)) if (s.choices.includes(o.slots[s.id])) clean.slots[s.id] = o.slots[s.id]
     return clean
   } catch {
@@ -85,6 +87,17 @@ if (shared) {
   p = draft.p
   title = draft.title
 }
+window.addEventListener('hashchange', () => {
+  const variant = fromHash()
+  if (!variant) return
+  history.replaceState(null, '', location.pathname + location.search)
+  title = 'Вариант по ссылке'
+  change(() => (p = variant))
+  openTab('styles')
+})
+panel.addEventListener('change', (e) => {
+  if (e.target.matches('#tint') && validSurface(e.target.value)) handle('mat:' + e.target.value)
+})
 function pins() {
   if (!view) return
   document.querySelectorAll('.pin').forEach((el) => el.remove())
@@ -280,7 +293,10 @@ async function handle(str) {
       if (b === 'all') openTab('materials', { surface: ui.surface })
       break
     case 'restore':
-      change(() => (p.mat[b] = existing[b]))
+      change(() => {
+        p.mat[b] = existing[b]
+        if (b === 'table') p.cloth = true
+      })
       break
     case 'same':
       change(() => delete p.overrides[ui.face])

@@ -117,8 +117,9 @@ const tabs = [
 ]
 export const tabBar = (tab) =>
   tabs.map(([id, i, name]) => action('tab:' + id, icon(i, 22) + name, '', tab === id)).join('')
+const finish = (id) => materials[id] ?? { color: id, name: id.toUpperCase(), type: 'plain' }
 export function swatch(id) {
-  const c = materials[id],
+  const c = finish(id),
     map =
       c.type === 'wood'
         ? 'oak'
@@ -131,7 +132,7 @@ export function swatch(id) {
                 ? 'terrazzo'
                 : 'stone'
             : ''
-  return `<span class="swatch ${c.type}" style="--tone:${c.color};${map ? `--map:url('./maps/${map}.webp')` : ''}"></span>`
+  return `<span class="swatch ${c.type}" style="--tone:${c.color};${map ? `--map:url('${new URL(`./maps/${map}.webp`, document.baseURI).href}')` : ''}"></span>`
 }
 const filters = ['Все', 'Светлые', 'Тёмные', 'Цветные']
 const groups = [
@@ -175,7 +176,7 @@ function palette(p, ui) {
     return (
       '<h1>Материалы</h1><p>Выберите поверхность здесь или коснитесь её в 3D.</p>' +
       Object.entries(surfaces)
-        .map(([id, name]) => row('surface:' + id, swatch(p.mat[id]), name, materials[p.mat[id]].name))
+        .map(([id, name]) => row('surface:' + id, swatch(p.mat[id]), name, finish(p.mat[id]).name))
         .join('')
     )
   const s = ui.surface,
@@ -191,7 +192,7 @@ function palette(p, ui) {
     (ui.face
       ? `<div class="scope">${action('scope:one', 'Этот фасад', 'chip', true)}${action('scope:all', 'Весь ряд', 'chip', false)}</div>`
       : '') +
-    `<div class="now">${swatch(active)}<span>${materials[active].name}</span></div>` +
+    `<div class="now">${swatch(active)}<span>${finish(active).name}</span><label class="tint">Свой цвет<input type="color" id="tint" value="${finish(active).color}"></label></div>` +
     (existing[s] ? action('restore:' + s, icon('RotateCcw', 16) + ' Как сейчас', 'link') : '') +
     (ui.face && p.overrides[ui.face]
       ? action('same', icon('RotateCcw', 16) + ' Как у всего ряда', 'link')

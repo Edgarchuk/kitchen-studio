@@ -96,6 +96,14 @@ try {
   await tap('tab:materials')
   await tap('surface:lower')
   await tap('mat:pine')
+  await page.fill('#tint', '#aabbcc')
+  await page.dispatchEvent('#tint', 'change')
+  assert.ok((await page.locator('.now').innerText()).includes('#AABBCC'))
+  const map = await page
+    .locator('.sample .wood')
+    .first()
+    .evaluate((n) => getComputedStyle(n).backgroundImage)
+  assert.ok(map.includes('/kitchen-studio/maps/oak.webp'), map)
   await tap('save')
   await page.fill('dialog input', 'Проверка')
   await page.locator('dialog form button').tap()
@@ -123,6 +131,22 @@ try {
   const download = page.waitForEvent('download', { timeout: 5000 })
   await tap('photo')
   assert.ok((await download).suggestedFilename().endsWith('.png'))
+  await page.evaluate(() => {
+    Object.defineProperty(navigator, 'clipboard', {
+      value: { writeText: async (url) => (window.copied = url) },
+    })
+  })
+  await tap('projects')
+  await tap('share')
+  const shared = await page.evaluate(() => window.copied)
+  assert.ok(shared.includes('#v1='))
+  await page.goto('about:blank')
+  await page.goto(shared)
+  await page.waitForSelector('#loading', { state: 'detached' })
+  assert.equal(await page.textContent('#project'), 'Вариант по ссылке')
+  await tap('tab:materials')
+  await tap('surface:lower')
+  assert.ok((await page.locator('.now').innerText()).includes('#AABBCC'))
   assert.deepEqual(errors, [])
   console.log('Passed')
 } finally {

@@ -35,7 +35,7 @@ export function room(root, k, p) {
         'ceiling',
       ).castShadow = false
   box(root, 'sand', W / 2, -0.035, D / 2, W, 0.03, D, 'floor', 0, false)
-  const wood = materials[m.floor].type === 'wood',
+  const wood = materials[m.floor]?.type === 'wood',
     dw = wood ? 0.19 : 0.31
   for (let i = 0; i < Math.ceil(W / dw); i++) {
     const w = Math.min(dw, W - i * dw),
