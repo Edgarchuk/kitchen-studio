@@ -1,4 +1,5 @@
 import { W, H, bays, slots } from './design/project.js'
+import { extractor, ventScreen } from './air.js'
 import { materials } from './design/catalog.js'
 
 export function kitchen(root, sides, k, p, before) {
@@ -130,6 +131,23 @@ export function kitchen(root, sides, k, p, before) {
     const h = fullHeight ? H - 1.52 : 0.605
     if (kind === 'closet') {
       box(g, 'gap', x, 1.52, 0.162, w, h, 0.324)
+      if (p.hood && (id === 'prepUp' || id === 'storageUp')) {
+        const sign = id === 'prepUp' ? 1 : -1
+        box(g, m.upper, x + sign * (w / 2 + 0.001), 1.52, 0.16, 0.002, 0.605, 0.32)
+        if (p.hood !== 1 && p.cap <= 2) {
+          const depth = p.cap === 1 ? 0.58 : 0.324
+          box(
+            g,
+            p.cap === 2 ? m.upper : m.loft,
+            x + sign * (w / 2 + 0.001),
+            2.125,
+            depth / 2,
+            0.002,
+            H - 2.125,
+            depth,
+          )
+        }
+      }
       face(g, id, 'upper', x, 1.52, w, h, 0.337)
     } else if (kind === 'niche') shelves(g, x, 1.52, w, h, 0.35, 'slot:' + id, fullHeight ? 3 : 2)
     else if (kind === 'rack')
@@ -140,15 +158,14 @@ export function kitchen(root, sides, k, p, before) {
     }
     if (!belowVents) cap(x, w, id)
   }
-  function splash(parent, x, w) {
-    const c = m.splash,
-      h = 0.622
+  function splash(parent, x, w, base = 0.895, h = 0.622) {
+    const c = m.splash
     if (materials[c]?.type !== 'tile') {
-      box(parent, c, x, 0.895, 0.014, w, h, 0.023, 'splash')
+      box(parent, c, x, base, 0.014, w, h, 0.023, 'splash')
       return
     }
-    box(parent, '#b1aaa0', x, 0.895, 0.01, w, h, 0.018, 'splash', 0)
-    const n = c === 'tileZellige' ? 5 : 4,
+    box(parent, '#b1aaa0', x, base, 0.01, w, h, 0.018, 'splash', 0)
+    const n = Math.round(h / (c === 'tileZellige' ? 0.125 : 0.155)),
       cols = Math.round(w / (c === 'tileZellige' ? 0.125 : 0.294)),
       tw = w / cols,
       th = h / n
@@ -162,7 +179,7 @@ export function kitchen(root, sides, k, p, before) {
             parent,
             c,
             x - w / 2 + (from + to) / 2,
-            0.896 + row * th,
+            base + 0.001 + row * th,
             0.021,
             to - from - 0.002,
             th - 0.002,
@@ -211,6 +228,7 @@ export function kitchen(root, sides, k, p, before) {
     const ribs = !open && p.vent === 2
     const boxed = !open && p.vent === 1
     const depth = open ? 0 : p.cap === 1 ? 0.604 : p.cap === 4 ? 0.54 : 0.35
+    if (!open && p.vent >= 4) return ventScreen(upper, k, p, ventStart, depth)
     const finish = boxed ? m.loft : ribs ? m.lower : m.wall
     const bottom = 2.125,
       width = W - ventStart,
@@ -302,7 +320,10 @@ export function kitchen(root, sides, k, p, before) {
   }
   for (const [id, , a, b] of bays) {
     base(main, a, b, id, current[id] || 'drawers')
-    if (id !== 'corner') overhead(a, b, id + 'Up')
+    if (id === 'gas' && p.hood) {
+      splash(main, (a + b) / 2, b - a, 1.517, 0.212)
+      extractor(upper, k, p, a, b, face, cap)
+    } else if (id !== 'corner') overhead(a, b, id + 'Up')
   }
   // The corner cupboard shares the ventilation band with the sink bay.
   overhead(3.52, W, 'cornerUp')

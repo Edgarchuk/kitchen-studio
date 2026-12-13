@@ -245,6 +245,7 @@ function modules(p, ui) {
     `<h1>Модули</h1><p>Коснитесь значка на кухне, чтобы выбрать наполнение. Плюс отмечает свободное место.</p><h2>Планировка</h2><div class="plans">${options.plan.map((name, i) => action('option:plan:' + i, `<svg width="38" height="26" viewBox="0 0 34 24"><path d="${planIcons[i]}" fill="none" stroke="currentColor" stroke-width="5"/></svg>${name}`, '', i === p.plan)).join('')}</div>` +
     `<p>${['Вся рабочая поверхность вдоль одной стены.', 'Дополнительная столешница до дверного проёма.', 'Неглубокий буфет на стене напротив плиты.'][p.plan]}</p>` +
     choices(p, 'sink', 'Мойка', 'CookingPot') +
+    row('air:hood', icon('AirVent'), 'Вытяжка над плитой', options.hood[p.hood]) +
     choices(p, 'oven', 'Духовка', 'PanelTop') +
     choices(p, 'micro', 'Микроволновка', 'Box') +
     choices(p, 'fridge', 'Холодильник', 'Refrigerator') +
@@ -269,13 +270,34 @@ function modules(p, ui) {
     `<p>Тумбу «Хранение» можно выделить под комбайн и сушилку. Подберите дверцу вместо ящиков, если технике нужна высота.</p>`
   )
 }
+function airChoices(p, key, title, symbol) {
+  const order = key === 'vent' ? [4, 5, 6, 7, 0, 1, 2, 3] : [1, 2, 3, 4, 5, 0]
+  const cards = order
+    .map((i) =>
+      action(
+        'option:' + key + ':' + i,
+        `<div class="render"><img alt="" src="./air/${key}${i}.webp"><span class="selected">${icon('Check', 14)}</span></div><b>${options[key][i]}</b>`,
+        'card',
+        p[key] === i,
+      ),
+    )
+    .join('')
+  return `<section class="choice" id="option-${key}">
+    <div class="air-head"><h2>${icon(symbol, 18)}${title}</h2>
+      ${action('inspect:' + key, icon('Focus', 16) + ' Ближе', 'link')}
+    </div>
+    <div class="gallery air-grid">${cards}</div>
+  </section>`
+}
 function details(p) {
   return (
     `<h1>Детали</h1>` +
+    airChoices(p, 'vent', 'Решётки над мойкой', 'AirVent') +
+    airChoices(p, 'hood', 'Вытяжка над плитой', 'CookingPot') +
+    '<p>Вытяжка заменит шкаф над плитой. Выберите «Без вытяжки», чтобы вернуть его. Подключение к решёткам не предполагается.</p>' +
     choices(p, 'cover', 'Бойлер и котёл', 'Blinds') +
     choices(p, 'cap', 'Шкафы до потолка', 'Layers') +
-    choices(p, 'vent', 'Вентиляция', 'AirVent') +
-    `<p class="note">Экраны и решётки — эскизы. Перед монтажом специалист должен проверить приток воздуха, зазоры, дымоудаление и доступ к обоим приборам.</p>` +
+    '<p class="note">Это эскизы. До монтажа специалист должен проверить вентиляцию, тягу котла, расстояние до газовой плиты и доступ к обоим приборам.</p>' +
     choices(p, 'front', 'Фасады', 'PanelTop') +
     choices(p, 'grip', 'Ручки', 'Settings2') +
     choices(p, 'tablePos', 'Обеденный стол', 'Armchair') +

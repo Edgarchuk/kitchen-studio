@@ -192,6 +192,18 @@ export async function viewport(canvas, pick) {
     renderer.shadowMap.needsUpdate = true
     invalidate()
   }
+  function inspect(zone) {
+    const vent = zone === 'vent'
+    const x = vent ? 3.55 : 2.12
+    const y = vent ? 2.24 : 1.94
+    const distance =
+      Math.max(vent ? 0.68 : 0.81, (vent ? 0.9 : 0.69) / camera.aspect) /
+      Math.tan(T.MathUtils.degToRad(camera.fov / 2))
+    controls.target.set(x, y, 0.31)
+    camera.position.set(x - (vent ? 0.16 : 0.1) * distance, y - 0.18 * distance, 0.31 + distance)
+    controls.update()
+    invalidate()
+  }
   function magnify(ratio) {
     if (mode === 'orbit') {
       const offset = camera.position.clone().sub(controls.target)
@@ -318,5 +330,5 @@ export async function viewport(canvas, pick) {
     }))
     invalidate()
   }
-  return { setMode, magnify, reset, rebuild, move, shot, mark }
+  return { setMode, inspect, magnify, reset, rebuild, move, shot, mark }
 }

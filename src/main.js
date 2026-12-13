@@ -61,7 +61,7 @@ function fromHash() {
     if (!Number.isInteger(o.style) || !styles[o.style]) throw Error()
     applyStyle(clean, o.style)
     for (const [key, values] of Object.entries(options)) {
-      const val = o[key],
+      const val = key === 'hood' && o.hood === undefined ? 0 : o[key],
         i = typeof clean[key] === 'number' ? val : values.indexOf(val)
       if (!Number.isInteger(i) || i < 0 || i >= values.length) throw Error()
       configure(clean, key, val)
@@ -76,6 +76,11 @@ function fromHash() {
     toast('Не удалось открыть этот вариант кухни')
   }
 }
+// Older drafts have a normal cupboard above the hob. Preserve it until a hood is selected.
+function upgrade(data) {
+  data.hood ??= 0
+  return data
+}
 saved = read('projects') || []
 const draft = read('draft'),
   shared = fromHash()
@@ -84,7 +89,7 @@ if (shared) {
   title = 'Вариант по ссылке'
   history.replaceState(null, '', location.pathname + location.search)
 } else if (draft) {
-  p = draft.p
+  p = upgrade(draft.p)
   title = draft.title
 }
 window.addEventListener('hashchange', () => {
@@ -190,10 +195,10 @@ function pick(tag) {
     openTab('materials', { surface: key })
     return
   }
-  if (key === 'window' || key === 'radiator' || key === 'gas') {
+  if (key === 'gas') return pick('hood')
+  if (key === 'window' || key === 'radiator') {
     toast(
       {
-        gas: 'Газовая панель остаётся на месте',
         window: 'Окно остаётся на месте',
         radiator: 'Радиатор остаётся на месте',
       }[key],
@@ -248,7 +253,9 @@ function projects() {
       (saved.length ? '' : '<p class="note">Сохранённых вариантов пока нет.</p>'),
   )
 }
+let inspected = null
 function setMode(m) {
+  inspected = null
   mode = m
   body.dataset.mode = m
   for (const b of document.querySelectorAll('.modes button'))
@@ -278,6 +285,7 @@ async function handle(str) {
       editor(true)
       break
     case 'tab':
+      if (inspected && b !== 'details') setMode('orbit')
       openTab(b)
       break
     case 'back':
@@ -322,9 +330,30 @@ async function handle(str) {
     case 'replace':
       change(() => (p.slots[b] = c))
       break
-    case 'option':
+    case 'air':
+      pick(b)
+      break
+    case 'inspect':
+      if (before) {
+        before = false
+        refresh()
+      }
+      setMode('orbit')
+      inspected = b
+      view?.inspect(b)
+      break
+    case 'option': {
+      const airZone = b === 'vent' || b === 'hood'
+      if (airZone && mode === 'plan') setMode('orbit')
+      if (inspected && inspected !== b) {
+        if (airZone) {
+          inspected = b
+          view?.inspect(b)
+        } else setMode('orbit')
+      }
       change(() => configure(p, b, ['front', 'grip'].includes(b) ? options[b][Number(c)] : Number(c)))
       break
+    }
     case 'toggle':
       change(() => (p[b] = !p[b]))
       break
@@ -358,6 +387,7 @@ async function handle(str) {
       view?.magnify(a === 'zoomIn' ? 1.16 : 1 / 1.16)
       break
     case 'reset':
+      inspected = null
       view?.reset()
       break
     case 'expand':
@@ -376,7 +406,7 @@ async function handle(str) {
     case 'new': {
       const o = a === 'open' ? saved[i] : { p: project(), title: 'Моя кухня' }
       title = o.title
-      change(() => (p = structuredClone(o.p)))
+      change(() => (p = upgrade(structuredClone(o.p))))
       openTab('styles')
       dialog.close()
       setMode('orbit')

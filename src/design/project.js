@@ -29,7 +29,18 @@ export const options = {
   plan: ['Прямая', 'Угловая', 'В два ряда'],
   cover: ['Рейки', 'Перфорация', 'Жалюзи', 'Без экрана'],
   cap: ['Антресоли', 'Глубокие', 'Единый фасад', 'Добор', 'Короб с LED'],
-  vent: ['В тон стен', 'В коробе', 'Рейки', 'Открытые'],
+  // Keep the first four indices stable for existing projects and shared URLs.
+  vent: [
+    'В тон стен',
+    'В коробе',
+    'Две вставки',
+    'Открытые',
+    'Ритм реек',
+    'Теневые линии',
+    'Латунная сетка',
+    'Чёрные жалюзи',
+  ],
+  hood: ['Без вытяжки', 'Под фасадом', 'Стальная Т', 'Чёрное стекло', 'Каминная', 'Цилиндр'],
   sink: ['У угла', 'Левее на 20 см', 'На боковой стене'],
   oven: ['В пенале', 'Под плитой'],
   micro: ['В пенале', 'На столешнице'],
@@ -64,7 +75,8 @@ export function project() {
     plan: 1,
     cover: 0,
     cap: 0,
-    vent: 0,
+    vent: 4,
+    hood: 1,
     sink: 0,
     oven: 0,
     micro: 0,
@@ -102,7 +114,7 @@ export function slots(p) {
   for (const [id, title] of bays) {
     if (id !== 'gas' && id !== 'corner')
       add(id, title, 'lower', id === 'end' ? 'doors' : 'drawers', ['drawers', 'doors', 'open'])
-    if (id !== 'corner')
+    if (id !== 'corner' && !(id === 'gas' && p.hood))
       add(id + 'Up', title, 'upper', id === 'end' ? 'niche' : 'closet', [
         'closet',
         'niche',

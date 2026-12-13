@@ -3,7 +3,21 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { materials } from './design/catalog.js'
 
-const files = ['oven', 'micro', 'hob', 'sink', 'fridge', 'tank', 'boiler', 'jars', 'bowl', 'vase']
+const files = [
+  'oven',
+  'micro',
+  'hob',
+  'sink',
+  'fridge',
+  'tank',
+  'boiler',
+  'hoodSteel',
+  'hoodAngle',
+  'hoodClassic',
+  'jars',
+  'bowl',
+  'vase',
+]
 const images = ['oak', 'marble', 'stone', 'terrazzo', 'sky']
 const assets = {},
   maps = {}
@@ -92,6 +106,7 @@ export function kit(root, p, night) {
     })
     material.onBeforeCompile = (shader) => {
       shader.uniforms.strip = ledUniform
+      shader.uniforms.hoodRise = { value: p.hood && !p.original ? 0.21 : 0 }
       shader.vertexShader =
         'varying vec3 wp;\n' +
         shader.vertexShader.replace(
@@ -99,7 +114,7 @@ export function kit(root, p, night) {
           '#include <project_vertex>\nwp=(modelMatrix*vec4(transformed,1.)).xyz;',
         )
       shader.fragmentShader =
-        'varying vec3 wp; uniform float strip;\n' +
+        'varying vec3 wp; uniform float strip, hoodRise;\n' +
         shader.fragmentShader.replace(
           '#include <opaque_fragment>',
           `
@@ -114,8 +129,9 @@ export function kit(root, p, night) {
  occl*=1.-.44*floorShadow;
  occl*=1.-.21*exp(-abs(wp.y-.9)*21.)*(1.-smoothstep(.0,.2,wp.z));
  float ledLine=step(.73,wp.x)*(1.-smoothstep(3.96,4.12,wp.x));
- float under=step(0.,strip)*(1.-smoothstep(.3,.72,wp.z))*step(.898,wp.y)*step(wp.y,1.52)*ledLine;
- float spill=exp(-abs(1.50-wp.y)*3.2)*under;
+ float rise=hoodRise*step(1.81,wp.x)*step(wp.x,2.43);
+ float under=step(0.,strip)*(1.-smoothstep(.3,.72,wp.z))*step(.898,wp.y)*step(wp.y,1.52+rise)*ledLine;
+ float spill=exp(-abs(1.50+rise-wp.y)*3.2)*under;
  outgoingLight*=occl*(1.-.29*spill);
  outgoingLight+=strip*diffuseColor.rgb*vec3(1.,.63,.24)*(1.14*spill+.12*under);
  #include <opaque_fragment>`,

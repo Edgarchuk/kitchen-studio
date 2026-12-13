@@ -39,6 +39,37 @@ try {
   await output(0, base + '/scene.webp')
   console.log('scene')
   if (process.argv.includes('--cards')) {
+    fs.mkdirSync('public/air', { recursive: true })
+    for (const key of ['hood', 'vent']) {
+      const height = key === 'hood' ? 240 : 148
+      await page.setViewportSize({ width: 360, height })
+      await page.waitForTimeout(140)
+      const count = await page.evaluate(
+        async ({ url, key }) => {
+          const { options, project } = await import(url + 'src/design/project.js')
+          window.p = project()
+          v.inspect(key)
+          v.magnify(key === 'hood' ? 1.41 : 1.98)
+          return options[key].length
+        },
+        { url, key },
+      )
+      for (let i = 0; i < count; i++) {
+        const data = await page.evaluate(
+          ({ key, i }) => {
+            p[key] = i
+            v.rebuild(p)
+            return v.shot('image/webp', 0.91).split(',')[1]
+          },
+          { key, i },
+        )
+        fs.writeFileSync('public/air/' + key + i + '.webp', Buffer.from(data, 'base64'))
+      }
+    }
+    await page.evaluate(async (url) => {
+      window.p = (await import(url + 'src/design/project.js')).project()
+      v.reset()
+    }, url)
     fs.mkdirSync('public/styles', { recursive: true })
     await page.setViewportSize({ width: 420, height: 288 })
     await page.waitForTimeout(140)
